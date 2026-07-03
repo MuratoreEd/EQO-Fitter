@@ -1,0 +1,80 @@
+# EQO-Fitter
+
+A minimalist, dark-mode Windows desktop app that helps you find your optimal
+equalizer settings by ear. EQO-Fitter is a wizard-style frontend for
+[EqualizerAPO](https://sourceforge.net/projects/equalizerapo/): it writes
+`GraphicEQ` profiles to `config.txt` in real time (with automatic backups)
+while you listen to your own music.
+
+Native C++20 · Qt 6 / QML · miniaudio (WASAPI) · DWM Mica backdrop
+
+## Calibration routes
+
+- **Preference Matcher** — Layer 1 offers five baseline target curves
+  (Flat Studio, Harman Warmth, Warm & Smooth, V-Shaped, Vocal Presence);
+  every click is applied instantly so you hear it in whatever is playing.
+  Layer 2 refines the winner with subtle offsets (sub-bass, bass slope,
+  presence, air).
+- **Loudness Calibration** — pure sine tones at 7 ISO center frequencies
+  (125 Hz – 8 kHz). You lower a slider until each tone is barely audible;
+  the thresholds map to an inverse compensation curve (relative to the
+  1 kHz anchor, clamped to ±12 dB) that flattens the perceived response
+  of your hardware and hearing.
+
+## Safety lifecycle
+
+Before every write, the current `config.txt` is copied to
+`%LOCALAPPDATA%\EQO-Fitter\backups\` and logged in `history.json`; writes are
+atomic (`QSaveFile`), so EqualizerAPO's live-reload can never observe a
+half-written file. `APOManager::rollback()` restores any snapshot
+byte-for-byte. A preamp computed from the curve's maximum boost prevents
+digital clipping.
+
+## Architecture
+
+| Layer | Target | Contents |
+|---|---|---|
+| `src/core` | `eqo_core` (static, GUI-free) | `EqCurve` (band model + GraphicEQ serialization), `APOManager` (detection, installer flows, backups, atomic writes, rollback) |
+| `src/audio` | `eqo_audio` | `ToneGenerator` — click-free sine via miniaudio/WASAPI |
+| `src/wizard` | `eqo_wizard` | `WizardController` (transition-table FSM), `PreferenceMatcher`, `LoudnessCalibrator` |
+| `src/platform` | app | `WindowEffects` — DWM Mica + immersive dark mode |
+| `qml/` | app | wizard screens (QML module `EqoFitter`) |
+| `tests/` | `core_tests` | console harness; sandbox by default, `--live` for the real install |
+
+EqualizerAPO detection reads `HKLM\SOFTWARE\EqualizerAPO` (`InstallPath`,
+`ConfigPath`) with the standard path as fallback. The endpoint selector is
+launched via `DeviceSelector.exe` (APO ≥ 1.4) or `Configurator.exe` (older).
+
+## Building
+
+Prerequisites: Visual Studio 2022+ (MSVC x64), CMake ≥ 3.24, Ninja, and
+Qt 6.8+ MSVC binaries (e.g. via `pip install aqtinstall` then
+`aqt install-qt windows desktop 6.10.3 win64_msvc2022_64 -O C:\Qt`).
+Adjust `CMAKE_PREFIX_PATH` in `CMakePresets.json` if Qt lives elsewhere.
+
+From an *x64 Native Tools* prompt (or any shell after `vcvars64.bat`):
+
+```
+cmake --preset default
+cmake --build build
+```
+
+Run the tests (sandboxed, never touches your real config):
+
+```
+build\core_tests.exe
+```
+
+`build\core_tests.exe --live` additionally smoke-tests against the real
+installation — it applies a test curve and rolls it back, leaving
+`config.txt` byte-identical.
+
+Run the app during development with Qt's bin directory on `PATH`:
+
+```
+set PATH=C:\Qt\6.10.3\msvc2022_64\bin;%PATH%
+build\EQOFitter.exe
+```
+
+For a distributable folder use
+`C:\Qt\6.10.3\msvc2022_64\bin\windeployqt.exe --qmldir qml build\EQOFitter.exe`.
