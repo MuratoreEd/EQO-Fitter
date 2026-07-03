@@ -4,3 +4,4 @@ build/
 CMakeUserPresets.json
 *.user
 compile_commands.json
+aqtinstall.log
