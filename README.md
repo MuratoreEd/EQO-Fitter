@@ -15,11 +15,16 @@ Native C++20 · Qt 6 / QML · miniaudio (WASAPI) · DWM Mica backdrop
   every click is applied instantly so you hear it in whatever is playing.
   Layer 2 refines the winner with subtle offsets (sub-bass, bass slope,
   presence, air).
-- **Loudness Calibration** — pure sine tones at 7 ISO center frequencies
-  (125 Hz – 8 kHz). You lower a slider until each tone is barely audible;
-  the thresholds map to an inverse compensation curve (relative to the
-  1 kHz anchor, clamped to ±12 dB) that flattens the perceived response
-  of your hardware and hearing.
+- **Loudness Calibration** — pulsing sine tones at 7 ISO center frequencies
+  (125 Hz – 8 kHz). A volume-anchor step first plays a fixed 1 kHz reference
+  and asks you to trim Windows volume until it's barely audible, pinning your
+  1 kHz threshold near −60 dBFS so every band lands inside the slider range
+  (and nothing can blast at full volume). You then lower a slider (−110 to
+  −20 dBFS) until each tone is barely audible; if a tone is still audible at
+  the slider floor, EQO-Fitter flags it and suggests turning Windows volume
+  down. The thresholds map to an inverse compensation curve (relative to the
+  1 kHz anchor, clamped to ±12 dB) that flattens the perceived response of
+  your hardware and hearing.
 
 ## Safety lifecycle
 
@@ -78,3 +83,22 @@ build\EQOFitter.exe
 
 For a distributable folder use
 `C:\Qt\6.10.3\msvc2022_64\bin\windeployqt.exe --qmldir qml build\EQOFitter.exe`.
+
+### Editing the UI without rebuilding (dev mode)
+
+The QML is compiled into the executable, so a normal run ignores edits to the
+`qml/` sources until you rebuild. Set `EQO_QML_DIR` to the `qml/` folder and the
+app loads the interface straight from disk instead — edit a `.qml` file, relaunch,
+see the change, no C++ compile:
+
+```
+set PATH=C:\Qt\6.10.3\msvc2022_64\bin;%PATH%
+set EQO_QML_DIR=%CD%\qml
+build\EQOFitter.exe
+```
+
+The `qml/qmldir` file registers the `Theme` singleton for this filesystem path;
+the compiled build ignores it. Unset `EQO_QML_DIR` (or start a fresh shell) to go
+back to the built-in UI. Colors, radius, and spacing live in `qml/Theme.qml`;
+per-component look in `Card.qml` / `PrimaryButton.qml`; page layout in
+`WizardScreen.qml`.

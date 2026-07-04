@@ -42,6 +42,7 @@ ApplicationWindow {
         case WizardController.Baseline: return baselineScreen
         case WizardController.Refinement: return refinementScreen
         case WizardController.CalibIntro: return calibIntroScreen
+        case WizardController.CalibAnchor: return calibAnchorScreen
         case WizardController.CalibBand: return calibBandScreen
         case WizardController.Review: return reviewScreen
         case WizardController.Done: return doneScreen
@@ -55,6 +56,7 @@ ApplicationWindow {
     Component { id: baselineScreen; BaselineScreen {} }
     Component { id: refinementScreen; RefinementScreen {} }
     Component { id: calibIntroScreen; CalibIntroScreen {} }
+    Component { id: calibAnchorScreen; CalibAnchorScreen {} }
     Component { id: calibBandScreen; CalibBandScreen {} }
     Component { id: reviewScreen; ReviewScreen {} }
     Component { id: doneScreen; DoneScreen {} }

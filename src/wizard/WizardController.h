@@ -16,7 +16,7 @@ namespace eqo::wizard {
 //   Welcome ── Next ──► RouteSelect (APO installed) / ApoSetup (otherwise)
 //   ApoSetup ── Next ──► RouteSelect (once APO is installed)
 //   RouteSelect ─ ChoosePreference ─► Baseline ─ Next ─► Refinement ─ Next ─► Review
-//   RouteSelect ─ ChooseLoudness ──► CalibIntro ─ Next ─► CalibBand (x7 bands) ─► Review
+//   RouteSelect ─ ChooseLoudness ──► CalibIntro ─ Next ─► CalibAnchor ─ Next ─► CalibBand (x7 bands) ─► Review
 //   Review ── Next ──► Done
 //
 // Back navigation pops an explicit back stack; inside CalibBand it first
@@ -37,6 +37,7 @@ public:
         Baseline,
         Refinement,
         CalibIntro,
+        CalibAnchor,
         CalibBand,
         Review,
         Done,
@@ -82,7 +83,7 @@ private:
         void (*action)(WizardController&);        // runs on a taken transition
     };
 
-    static const std::array<Transition, 11> kTransitions;
+    static const std::array<Transition, 12> kTransitions;
 
     static bool apoReady(const WizardController& w);
     static bool hasMoreBands(const WizardController& w);

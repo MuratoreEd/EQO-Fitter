@@ -5,10 +5,12 @@
 #include "wizard/PreferenceMatcher.h"
 #include "wizard/WizardController.h"
 
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QUrl>
 
 int main(int argc, char* argv[])
 {
@@ -38,7 +40,26 @@ int main(int argc, char* argv[])
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
         [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    engine.loadFromModule("EqoFitter", "Main");
+
+    // Dev mode: point EQO_QML_DIR at the source qml/ folder to load the UI
+    // straight from disk (a sibling qmldir registers the Theme singleton), so
+    // editing .qml and relaunching skips the C++ rebuild entirely. Any other
+    // run uses the QML compiled into the executable.
+    const QString devQmlDir = QString::fromLocal8Bit(qgetenv("EQO_QML_DIR"));
+    bool loaded = false;
+    if (!devQmlDir.isEmpty()) {
+        const QString mainQml = devQmlDir + QStringLiteral("/Main.qml");
+        if (QFileInfo::exists(mainQml)) {
+            qInfo("[dev] Loading QML from %s", qPrintable(mainQml));
+            engine.load(QUrl::fromLocalFile(mainQml));
+            loaded = true;
+        } else {
+            qWarning("[dev] EQO_QML_DIR set but %s not found; using built-in QML",
+                     qPrintable(mainQml));
+        }
+    }
+    if (!loaded)
+        engine.loadFromModule("EqoFitter", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
 

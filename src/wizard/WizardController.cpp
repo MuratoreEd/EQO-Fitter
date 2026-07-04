@@ -42,7 +42,7 @@ void WizardController::advanceCalibBand(WizardController& w)
 }
 
 // Guarded rows must precede their unguarded fallback: first match wins.
-const std::array<WizardController::Transition, 11> WizardController::kTransitions{{
+const std::array<WizardController::Transition, 12> WizardController::kTransitions{{
     {Screen::Welcome,     Event::Next,             Screen::RouteSelect, &apoReady,     nullptr},
     {Screen::Welcome,     Event::Next,             Screen::ApoSetup,    nullptr,       nullptr},
     {Screen::ApoSetup,    Event::Next,             Screen::RouteSelect, &apoReady,     nullptr},
@@ -50,7 +50,8 @@ const std::array<WizardController::Transition, 11> WizardController::kTransition
     {Screen::RouteSelect, Event::ChooseLoudness,   Screen::CalibIntro,  nullptr,       &setLoudnessRoute},
     {Screen::Baseline,    Event::Next,             Screen::Refinement,  nullptr,       nullptr},
     {Screen::Refinement,  Event::Next,             Screen::Review,      nullptr,       nullptr},
-    {Screen::CalibIntro,  Event::Next,             Screen::CalibBand,   nullptr,       &resetCalibBand},
+    {Screen::CalibIntro,  Event::Next,             Screen::CalibAnchor, nullptr,       nullptr},
+    {Screen::CalibAnchor, Event::Next,             Screen::CalibBand,   nullptr,       &resetCalibBand},
     {Screen::CalibBand,   Event::Next,             Screen::CalibBand,   &hasMoreBands, &advanceCalibBand},
     {Screen::CalibBand,   Event::Next,             Screen::Review,      nullptr,       nullptr},
     {Screen::Review,      Event::Next,             Screen::Done,        nullptr,       nullptr},

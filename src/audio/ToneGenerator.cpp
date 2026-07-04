@@ -9,6 +9,8 @@ namespace eqo::audio {
 
 namespace {
 constexpr double kTau = 6.28318530717958647692;
+constexpr double kPulseOnSec = 0.30;    // tone-on portion of each pulse
+constexpr double kPulsePeriodSec = 0.60; // on + off
 
 float dbToAmplitude(double db)
 {
@@ -24,10 +26,12 @@ struct ToneGenerator::Impl
     // UI thread -> audio thread.
     std::atomic<float> targetAmplitude{0.0f};
     std::atomic<float> frequencyHz{1000.0f};
+    std::atomic<bool> pulsing{false};
 
     // Audio thread only.
     float currentAmplitude = 0.0f;
     double phase = 0.0;
+    double pulsePhase = 0.0; // samples into the current on/off cycle
 
     static void dataCallback(ma_device* device, void* output, const void*, ma_uint32 frameCount)
     {
@@ -36,12 +40,25 @@ struct ToneGenerator::Impl
         const double sampleRate = device->sampleRate;
         const float target = impl->targetAmplitude.load(std::memory_order_relaxed);
         const float freq = impl->frequencyHz.load(std::memory_order_relaxed);
-        // ~5 ms exponential amplitude ramp keeps start/stop/level changes click-free.
+        const bool pulsing = impl->pulsing.load(std::memory_order_relaxed);
+        // ~5 ms exponential amplitude ramp keeps start/stop/level/gate changes click-free.
         const float alpha = 1.0f - std::exp(-1.0f / (0.005f * static_cast<float>(sampleRate)));
         const double phaseStep = kTau * freq / sampleRate;
+        const double onSamples = kPulseOnSec * sampleRate;
+        const double periodSamples = kPulsePeriodSec * sampleRate;
+
+        if (!pulsing)
+            impl->pulsePhase = 0.0; // resume steady, and start the next pulse tone-on
 
         for (ma_uint32 i = 0; i < frameCount; ++i) {
-            impl->currentAmplitude += (target - impl->currentAmplitude) * alpha;
+            float gate = 1.0f;
+            if (pulsing) {
+                gate = (impl->pulsePhase < onSamples) ? 1.0f : 0.0f;
+                impl->pulsePhase += 1.0;
+                if (impl->pulsePhase >= periodSamples)
+                    impl->pulsePhase -= periodSamples;
+            }
+            impl->currentAmplitude += (target * gate - impl->currentAmplitude) * alpha;
             const float sample = impl->currentAmplitude * static_cast<float>(std::sin(impl->phase));
             impl->phase += phaseStep;
             if (impl->phase >= kTau)
@@ -125,6 +142,15 @@ void ToneGenerator::setFrequency(double freqHz)
         d->frequencyHz.store(static_cast<float>(freqHz), std::memory_order_relaxed);
         emit frequencyChanged();
     }
+}
+
+void ToneGenerator::setPulsing(bool on)
+{
+    if (m_pulsing == on)
+        return;
+    m_pulsing = on;
+    d->pulsing.store(on, std::memory_order_relaxed);
+    emit pulsingChanged();
 }
 
 void ToneGenerator::setLevelDb(double db)

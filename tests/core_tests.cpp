@@ -175,6 +175,8 @@ void testWizardStateMachine(const QString& root)
     CHECK(wizard.route() == WizardController::Route::Loudness);
     CHECK(wizard.currentScreen() == WizardController::Screen::CalibIntro);
     CHECK(wizard.next());
+    CHECK(wizard.currentScreen() == WizardController::Screen::CalibAnchor);
+    CHECK(wizard.next());
     CHECK(wizard.currentScreen() == WizardController::Screen::CalibBand);
     CHECK(wizard.calibBandIndex() == 0);
     for (int band = 1; band < WizardController::kCalibBandCount; ++band) {
@@ -191,6 +193,13 @@ void testWizardStateMachine(const QString& root)
     CHECK(wizard.calibBandIndex() == WizardController::kCalibBandCount - 1);
     CHECK(wizard.back());
     CHECK(wizard.calibBandIndex() == WizardController::kCalibBandCount - 2);
+
+    // Backing off the first band returns to the volume-anchor step.
+    while (wizard.calibBandIndex() > 0)
+        CHECK(wizard.back());
+    CHECK(wizard.currentScreen() == WizardController::Screen::CalibBand);
+    CHECK(wizard.back());
+    CHECK(wizard.currentScreen() == WizardController::Screen::CalibAnchor);
 
     wizard.restart();
     CHECK(wizard.currentScreen() == WizardController::Screen::Welcome);

@@ -18,6 +18,11 @@ class LoudnessCalibrator : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(int bandCount READ bandCount CONSTANT)
+    // Slider range and the fixed reference level used by the volume-anchor
+    // step, exposed so QML and C++ share one source of truth.
+    Q_PROPERTY(double referenceLevelDb READ referenceLevelDb CONSTANT)
+    Q_PROPERTY(double minLevelDb READ minLevelDb CONSTANT)
+    Q_PROPERTY(double maxLevelDb READ maxLevelDb CONSTANT)
 
 public:
     static constexpr int kBandCount = 7;
@@ -26,9 +31,19 @@ public:
         125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0};
     static constexpr double kMaxAdjustDb = 12.0;
 
+    // The anchor step plays 1 kHz at this level and asks the user to trim
+    // Windows volume until it is barely audible, pinning the 1 kHz threshold
+    // near here so every band's threshold lands inside [kMinLevelDb, kMaxLevelDb].
+    static constexpr double kReferenceLevelDb = -60.0;
+    static constexpr double kMinLevelDb = -110.0; // float32/WASAPI floor, well below DAC noise
+    static constexpr double kMaxLevelDb = -20.0;
+
     explicit LoudnessCalibrator(core::APOManager* apo, QObject* parent = nullptr);
 
     int bandCount() const { return kBandCount; }
+    double referenceLevelDb() const { return kReferenceLevelDb; }
+    double minLevelDb() const { return kMinLevelDb; }
+    double maxLevelDb() const { return kMaxLevelDb; }
     Q_INVOKABLE double bandFrequency(int index) const;
     Q_INVOKABLE QString bandLabel(int index) const; // "125 Hz", "1 kHz", ...
 

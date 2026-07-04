@@ -89,6 +89,7 @@ qt_add_qml_module(EQOFitter
         qml/BaselineScreen.qml
         qml/RefinementScreen.qml
         qml/CalibIntroScreen.qml
+        qml/CalibAnchorScreen.qml
         qml/CalibBandScreen.qml
         qml/ReviewScreen.qml
         qml/DoneScreen.qml
