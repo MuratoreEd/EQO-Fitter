@@ -12,14 +12,16 @@ WizardScreen {
 
         Card {
             Layout.fillWidth: true
-            implicitHeight: 84
+            implicitHeight: 92
+            icon: Theme.iconEqualizer
             title: qsTr("Preference Matcher")
             caption: qsTr("Compare tuning profiles by ear while your music plays, then refine the winner. Subjective and fast.")
             onClicked: wizard.choosePreferenceRoute()
         }
         Card {
             Layout.fillWidth: true
-            implicitHeight: 84
+            implicitHeight: 92
+            icon: Theme.iconHeadphone
             title: qsTr("Loudness Calibration")
             caption: qsTr("Measure your hearing threshold with test tones at 7 frequencies and flatten the perceived response. Analytical.")
             onClicked: wizard.chooseLoudnessRoute()

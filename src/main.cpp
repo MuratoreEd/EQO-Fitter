@@ -36,6 +36,10 @@ int main(int argc, char* argv[])
     context->setContextProperty(QStringLiteral("wizard"), &wizard);
     context->setContextProperty(QStringLiteral("matcher"), &matcher);
     context->setContextProperty(QStringLiteral("calibrator"), &calibrator);
+    // Dev-mode styling aid: EQO_START_SCREEN=<Screen enum name> pins the UI
+    // to one screen (see Main.qml). Empty in normal runs.
+    context->setContextProperty(QStringLiteral("devStartScreen"),
+                                QString::fromLocal8Bit(qgetenv("EQO_START_SCREEN")));
 
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,

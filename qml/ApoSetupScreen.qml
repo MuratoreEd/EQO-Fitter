@@ -30,6 +30,7 @@ WizardScreen {
 
         Card {
             Layout.fillWidth: true
+            icon: Theme.iconDownload
             title: qsTr("Install automatically")
             caption: screen.installMessage.length > 0
                      ? screen.installMessage
@@ -41,18 +42,21 @@ WizardScreen {
         }
         Card {
             Layout.fillWidth: true
+            icon: Theme.iconGlobe
             title: qsTr("Open download page")
             caption: qsTr("Get the official installer from SourceForge yourself")
             onClicked: apo.openDownloadPage()
         }
         Card {
             Layout.fillWidth: true
+            icon: Theme.iconVolume
             title: qsTr("Select audio devices")
             caption: qsTr("Launch EqualizerAPO's device selector to activate your output device")
             onClicked: apo.launchDeviceSelector()
         }
         Card {
             Layout.fillWidth: true
+            icon: Theme.iconRefresh
             title: qsTr("Re-check installation")
             caption: qsTr("Run detection again after installing (a reboot may be required)")
             onClicked: apo.refresh()

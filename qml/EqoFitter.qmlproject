@@ -1,0 +1,28 @@
+import QmlProject 1.1
+
+Project {
+    mainFile: "Main.qml"
+
+    /* Every .qml/.js/image file in this folder is part of the project. */
+    QmlFiles {
+        directory: "."
+    }
+
+    JavaScriptFiles {
+        directory: "."
+    }
+
+    ImageFiles {
+        directory: "."
+    }
+
+    Environment {
+        QT_QUICK_CONTROLS_STYLE: "Basic"
+    }
+
+    quickVersion: "6.10"
+
+    multilanguageSupport: false
+    supportedLanguages: []
+    primaryLanguage: "en"
+}

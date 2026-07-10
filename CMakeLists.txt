@@ -11,9 +11,11 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 # Warnings for first-party code. Qt headers are pulled in via <> includes and
 # silenced through /external so /W4 stays clean.
+# /wd4702: C4702 is a code-gen warning that /external cannot silence, and the
+# optimizer flags unreachable branches inside Qt template headers.
 add_library(eqo_warnings INTERFACE)
 target_compile_options(eqo_warnings INTERFACE
-    /W4 /permissive- /external:anglebrackets /external:W0
+    /W4 /permissive- /external:anglebrackets /external:W0 /wd4702
 )
 
 # ---------------------------------------------------------------------------

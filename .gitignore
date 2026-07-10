@@ -3,5 +3,6 @@ build/
 .vscode/
 CMakeUserPresets.json
 *.user
+*.qtds
 compile_commands.json
 aqtinstall.log
