@@ -5,7 +5,7 @@ import QtQuick
 // applied in C++ (WindowEffects) shows through every layer.
 QtObject {
     // Backdrop and layered surfaces
-    readonly property color windowTint: Qt.rgba(0.0902, 0.0902, 0.0902, 0.86) // #171717
+    readonly property color windowTint: Qt.rgba(0.0902, 0.0902, 0.0902, 0.995) // #171717
     readonly property color surface: Qt.rgba(1, 1, 1, 0.055)
     readonly property color surfaceHover: Qt.rgba(1, 1, 1, 0.095)
     readonly property color surfaceActive: Qt.rgba(0.48, 0.59, 1.0, 0.17)
