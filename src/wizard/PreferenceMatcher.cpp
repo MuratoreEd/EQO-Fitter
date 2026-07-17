@@ -5,45 +5,51 @@ namespace eqo::wizard {
 using core::Band;
 using core::EqCurve;
 
+// Deliberately extreme, clearly distinct shapes (a la Sony Headphones
+// Connect's presets) rather than close variations on one curve: the point of
+// Layer 1 is to sort listeners into a rough camp by ear, fast. Layer 2 then
+// refines within that camp with much smaller offsets (see buildRefinements).
 QVector<EqCurve> PreferenceMatcher::baselinePresets()
 {
     return {
         EqCurve(QStringLiteral("Flat Studio"),
                 {{20, 0}, {16000, 0}}),
         EqCurve(QStringLiteral("Harman Warmth"),
-                {{20, 5}, {32, 5}, {64, 4}, {125, 2.5}, {250, 1}, {500, 0}, {1000, 0},
-                 {2000, 1}, {3000, 2}, {4000, 1.5}, {6000, 0}, {8000, -0.5}, {10000, -1},
-                 {12000, -1.5}, {16000, -2.5}}),
+                {{20, 7}, {32, 7}, {64, 6}, {125, 3.5}, {250, 1}, {500, 0}, {1000, 0},
+                 {2000, 0.5}, {3000, 1}, {4000, 0.5}, {6000, -0.5}, {8000, -1.5}, {10000, -2},
+                 {12000, -2.5}, {16000, -3}}),
         EqCurve(QStringLiteral("Warm & Smooth"),
-                {{20, 4}, {32, 4}, {64, 3.5}, {125, 2.5}, {250, 1.5}, {500, 0.5}, {1000, 0},
-                 {2000, -0.5}, {3000, -1}, {4000, -1.5}, {6000, -2}, {8000, -2.5}, {10000, -3},
-                 {12000, -3}, {16000, -3.5}}),
+                {{20, 8}, {32, 8}, {64, 7}, {125, 4}, {250, 1.5}, {500, 0}, {1000, -0.5},
+                 {2000, -2}, {3000, -3.5}, {4000, -5}, {6000, -6}, {8000, -7}, {10000, -7.5},
+                 {12000, -8}, {16000, -8}}),
         EqCurve(QStringLiteral("V-Shaped Energy"),
-                {{20, 6}, {32, 5.5}, {64, 4.5}, {125, 2.5}, {250, 0}, {500, -1.5}, {1000, -2},
-                 {2000, -1}, {3000, 1}, {4000, 2.5}, {6000, 3}, {8000, 3.5}, {10000, 3.5},
-                 {12000, 3}, {16000, 2.5}}),
+                {{20, 9}, {32, 8.5}, {64, 6.5}, {125, 3}, {250, -1}, {500, -3}, {1000, -3.5},
+                 {2000, -2}, {3000, 0.5}, {4000, 3}, {6000, 4.5}, {8000, 5.5}, {10000, 5.5},
+                 {12000, 5}, {16000, 4}}),
         EqCurve(QStringLiteral("Vocal Presence"),
-                {{20, -1}, {32, -1}, {64, -0.5}, {125, 0}, {250, 0.5}, {500, 1.5}, {1000, 2.5},
-                 {2000, 3}, {3000, 3}, {4000, 2}, {6000, 1}, {8000, 0.5}, {10000, 0},
-                 {12000, 0}, {16000, -0.5}}),
+                {{20, -3}, {32, -3}, {64, -2}, {125, -1}, {250, 0.5}, {500, 2.5}, {1000, 4.5},
+                 {2000, 5.5}, {3000, 5}, {4000, 3}, {6000, 1}, {8000, -0.5}, {10000, -1.5},
+                 {12000, -2}, {16000, -2.5}}),
     };
 }
 
 namespace {
 
-// Layer 2 variants derived from the locked Layer 1 winner.
+// Layer 2 variants derived from the locked Layer 1 winner. Offsets stay
+// noticeably smaller than the gaps between Layer 1 baselines above - this is
+// a nudge within the chosen camp, not a jump to a different one.
 QVector<EqCurve> buildRefinements(const EqCurve& winner)
 {
     const QString base = winner.name();
     return {
         winner.withOffsets({}, base + QStringLiteral(" (as chosen)")),
-        winner.withOffsets({{20, 2}, {32, 1.5}, {64, 1}},
+        winner.withOffsets({{20, 2.5}, {32, 2}, {64, 1.5}},
                            base + QStringLiteral(" + deeper sub-bass")),
-        winner.withOffsets({{20, -1.5}, {32, -1.5}, {64, -1}, {125, -1}},
+        winner.withOffsets({{20, -2}, {32, -2}, {64, -1.5}, {125, -1}},
                            base + QStringLiteral(" + tighter low end")),
-        winner.withOffsets({{2000, 1}, {3000, 1.5}, {4000, 1}},
+        winner.withOffsets({{2000, 1.5}, {3000, 2}, {4000, 1.5}},
                            base + QStringLiteral(" + more presence")),
-        winner.withOffsets({{10000, 1}, {12000, 1.5}, {16000, 2}},
+        winner.withOffsets({{10000, 1.5}, {12000, 2}, {16000, 2.5}},
                            base + QStringLiteral(" + more air")),
     };
 }
