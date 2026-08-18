@@ -8,6 +8,11 @@ while you listen to your own music.
 
 Native C++20 · Qt 6 / QML · miniaudio (WASAPI) · DWM Mica backdrop
 
+<p align="center">
+  <img src="docs/screenshot-welcome.png" width="49%" alt="EQO-Fitter welcome screen with live EqualizerAPO detection" />
+  <img src="docs/screenshot-calibration.png" width="49%" alt="Loudness calibration — the volume-anchor step" />
+</p>
+
 ## Calibration routes
 
 - **Preference Matcher** — Layer 1 offers five baseline target curves
@@ -102,3 +107,9 @@ the compiled build ignores it. Unset `EQO_QML_DIR` (or start a fresh shell) to g
 back to the built-in UI. Colors, radius, and spacing live in `qml/Theme.qml`;
 per-component look in `Card.qml` / `PrimaryButton.qml`; page layout in
 `WizardScreen.qml`.
+
+## License
+
+Released under the [MIT License](LICENSE). The vendored
+[miniaudio](https://github.com/mackron/miniaudio) single-header library is in
+the public domain (MIT-0).
