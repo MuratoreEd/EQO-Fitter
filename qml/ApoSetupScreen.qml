@@ -5,6 +5,7 @@ WizardScreen {
     id: screen
 
     property string installMessage: ""
+    property string locateMessage: ""
 
     title: qsTr("Set up EqualizerAPO")
     subtitle: apo.statusText
@@ -46,6 +47,45 @@ WizardScreen {
             title: qsTr("Open download page")
             caption: qsTr("Get the official installer from SourceForge yourself")
             onClicked: apo.openDownloadPage()
+        }
+        Card {
+            Layout.fillWidth: true
+            icon: Theme.iconFolder
+            title: qsTr("Locate an existing install")
+            caption: screen.locateMessage.length > 0
+                     ? screen.locateMessage
+                     : (apo.hasCustomInstallDir
+                        ? qsTr("Custom location active - click to change it")
+                        : qsTr("Already installed somewhere else? Point EQO-Fitter at the folder"))
+            onClicked: {
+                const dir = apo.pickInstallFolder()
+                if (dir.length === 0)
+                    return
+                screen.locateMessage = apo.setCustomInstallDir(dir)
+                    ? qsTr("Using EqualizerAPO at %1").arg(dir)
+                    : qsTr("That folder doesn't look like an EqualizerAPO install - "
+                           + "no DeviceSelector.exe or Configurator.exe found")
+            }
+        }
+        RowLayout {
+            visible: apo.hasCustomInstallDir
+            Layout.fillWidth: true
+            Layout.leftMargin: 4
+
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("Using a custom install location.")
+                color: Theme.textTertiary
+                font.pixelSize: 12
+            }
+            PrimaryButton {
+                subtle: true
+                text: qsTr("Use auto-detection instead")
+                onClicked: {
+                    apo.clearCustomInstallDir()
+                    screen.locateMessage = ""
+                }
+            }
         }
         Card {
             Layout.fillWidth: true

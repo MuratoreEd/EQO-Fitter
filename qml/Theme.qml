@@ -46,4 +46,6 @@ QtObject {
     readonly property string iconRefresh: String.fromCharCode(0xE72C)
     readonly property string iconWarning: String.fromCharCode(0xE7BA)
     readonly property string iconAudio: String.fromCharCode(0xE8D6)
+    readonly property string iconFolder: String.fromCharCode(0xE8B7)
+    readonly property string iconHistory: String.fromCharCode(0xE81C)
 }

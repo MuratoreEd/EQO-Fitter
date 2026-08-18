@@ -47,7 +47,7 @@ public:
     enum class Route { None, Preference, Loudness };
     Q_ENUM(Route)
 
-    enum class Event { Next, ChoosePreference, ChooseLoudness };
+    enum class Event { Next, ChoosePreference, ChooseLoudness, ReuseProfile };
     Q_ENUM(Event)
 
     static constexpr int kCalibBandCount = 7;
@@ -66,6 +66,10 @@ public:
     Q_INVOKABLE bool back();
     Q_INVOKABLE bool choosePreferenceRoute();
     Q_INVOKABLE bool chooseLoudnessRoute();
+    // Skips the tone test: jumps CalibIntro -> Review to confirm a saved
+    // loudness profile the caller has already loaded into the calibrator.
+    // Navigation only; the UI gates this to when a saved profile exists.
+    Q_INVOKABLE bool reuseCalibration();
     Q_INVOKABLE void restart();
 
 signals:
@@ -83,7 +87,7 @@ private:
         void (*action)(WizardController&);        // runs on a taken transition
     };
 
-    static const std::array<Transition, 12> kTransitions;
+    static const std::array<Transition, 13> kTransitions;
 
     static bool apoReady(const WizardController& w);
     static bool hasMoreBands(const WizardController& w);

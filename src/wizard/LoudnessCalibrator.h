@@ -23,6 +23,11 @@ class LoudnessCalibrator : public QObject
     Q_PROPERTY(double referenceLevelDb READ referenceLevelDb CONSTANT)
     Q_PROPERTY(double minLevelDb READ minLevelDb CONSTANT)
     Q_PROPERTY(double maxLevelDb READ maxLevelDb CONSTANT)
+    // A completed calibration persists to disk on apply; these expose whether
+    // a saved profile exists and when it was made, so the UI can offer to
+    // re-use it instead of running the tone test again.
+    Q_PROPERTY(bool hasSavedProfile READ hasSavedProfile NOTIFY savedProfileChanged)
+    Q_PROPERTY(QString savedProfileDate READ savedProfileDate NOTIFY savedProfileChanged)
 
 public:
     static constexpr int kBandCount = 7;
@@ -59,10 +64,22 @@ public:
     Q_INVOKABLE bool applyCompensation();
     Q_INVOKABLE void reset();
 
+    // --- Saved profile (re-use a previous fitment) --------------------------
+    bool hasSavedProfile() const;
+    QString savedProfileDate() const; // "" when none; e.g. "Jul 21, 2026"
+    // Loads the saved thresholds into memory (isComplete() becomes true), so
+    // the compensation curve can be reviewed/applied without re-testing.
+    Q_INVOKABLE bool loadSavedProfile();
+
 signals:
     void thresholdsChanged();
+    void savedProfileChanged();
 
 private:
+    QString savedProfilePath() const;
+    bool saveProfile();
+    bool readSavedProfile(std::array<double, kBandCount>* thresholds, QString* savedAt) const;
+
     core::APOManager* m_apo;
     std::array<double, kBandCount> m_thresholdsDb{};
     std::array<bool, kBandCount> m_measured{};

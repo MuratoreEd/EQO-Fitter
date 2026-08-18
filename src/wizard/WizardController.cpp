@@ -42,7 +42,7 @@ void WizardController::advanceCalibBand(WizardController& w)
 }
 
 // Guarded rows must precede their unguarded fallback: first match wins.
-const std::array<WizardController::Transition, 12> WizardController::kTransitions{{
+const std::array<WizardController::Transition, 13> WizardController::kTransitions{{
     {Screen::Welcome,     Event::Next,             Screen::RouteSelect, &apoReady,     nullptr},
     {Screen::Welcome,     Event::Next,             Screen::ApoSetup,    nullptr,       nullptr},
     {Screen::ApoSetup,    Event::Next,             Screen::RouteSelect, &apoReady,     nullptr},
@@ -51,6 +51,7 @@ const std::array<WizardController::Transition, 12> WizardController::kTransition
     {Screen::Baseline,    Event::Next,             Screen::Refinement,  nullptr,       nullptr},
     {Screen::Refinement,  Event::Next,             Screen::Review,      nullptr,       nullptr},
     {Screen::CalibIntro,  Event::Next,             Screen::CalibAnchor, nullptr,       nullptr},
+    {Screen::CalibIntro,  Event::ReuseProfile,     Screen::Review,      nullptr,       nullptr},
     {Screen::CalibAnchor, Event::Next,             Screen::CalibBand,   nullptr,       &resetCalibBand},
     {Screen::CalibBand,   Event::Next,             Screen::CalibBand,   &hasMoreBands, &advanceCalibBand},
     {Screen::CalibBand,   Event::Next,             Screen::Review,      nullptr,       nullptr},
@@ -83,6 +84,11 @@ bool WizardController::choosePreferenceRoute()
 bool WizardController::chooseLoudnessRoute()
 {
     return dispatch(Event::ChooseLoudness);
+}
+
+bool WizardController::reuseCalibration()
+{
+    return dispatch(Event::ReuseProfile);
 }
 
 bool WizardController::dispatch(Event event)

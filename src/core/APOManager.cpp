@@ -15,6 +15,7 @@
 
 #include <windows.h>
 #include <shellapi.h>
+#include <shobjidl.h>
 
 namespace eqo::core {
 
@@ -60,22 +61,41 @@ APOManager::APOManager(const QString& configDir, const QString& appDataDir, QObj
 void APOManager::detect()
 {
     if (!m_sandboxed) {
-        QSettings registry(kRegistryKey, QSettings::NativeFormat);
-        QString installDir = QDir::fromNativeSeparators(registry.value(QStringLiteral("InstallPath")).toString());
-        QString configDir = QDir::fromNativeSeparators(registry.value(QStringLiteral("ConfigPath")).toString());
-        if (installDir.isEmpty())
-            installDir = kDefaultInstallDir;
-        if (configDir.isEmpty())
-            configDir = installDir + QStringLiteral("/config");
+        QString installDir;
+        QString configDir;
+
+        // A user-provided override takes precedence over the registry: it
+        // exists for non-default install locations, and to recover when the
+        // default path is a stale/empty leftover with no real binaries in it.
+        const QString customDir = readCustomInstallDir();
+        if (!customDir.isEmpty() && !findEndpointTool(customDir).isEmpty()) {
+            installDir = customDir;
+            configDir = customDir + QStringLiteral("/config");
+        } else {
+            QSettings registry(kRegistryKey, QSettings::NativeFormat);
+            installDir = QDir::fromNativeSeparators(registry.value(QStringLiteral("InstallPath")).toString());
+            configDir = QDir::fromNativeSeparators(registry.value(QStringLiteral("ConfigPath")).toString());
+            if (installDir.isEmpty())
+                installDir = kDefaultInstallDir;
+            if (configDir.isEmpty())
+                configDir = installDir + QStringLiteral("/config");
+        }
+
         m_installDir = QDir::cleanPath(installDir);
         m_configDir = QDir::cleanPath(configDir);
     }
 
+    // A folder merely existing isn't proof of a real install (e.g. a stale
+    // leftover from a partial uninstall) - in production, require the
+    // endpoint tool too. The sandbox constructor points m_installDir at a
+    // caller-controlled test directory, so plain existence is enough there
+    // and keeps the config-lifecycle tests independent of real APO binaries.
     Status newStatus = Status::NotInstalled;
-    if (QFile::exists(configFilePath()))
-        newStatus = Status::Installed;
-    else if (QDir(m_installDir).exists())
-        newStatus = Status::ConfigMissing;
+    const bool validInstall = m_sandboxed
+        ? QDir(m_installDir).exists()
+        : !findEndpointTool(m_installDir).isEmpty();
+    if (validInstall)
+        newStatus = QFile::exists(configFilePath()) ? Status::Installed : Status::ConfigMissing;
 
     m_status = newStatus;
     emit statusChanged();
@@ -112,6 +132,22 @@ QString APOManager::backupsDir() const
 QString APOManager::historyFilePath() const
 {
     return m_appDataDir + QStringLiteral("/history.json");
+}
+
+QString APOManager::customInstallDirSettingsPath() const
+{
+    return m_appDataDir + QStringLiteral("/settings.ini");
+}
+
+QString APOManager::readCustomInstallDir() const
+{
+    const QSettings settings(customInstallDirSettingsPath(), QSettings::IniFormat);
+    return settings.value(QStringLiteral("CustomInstallDir")).toString();
+}
+
+bool APOManager::hasCustomInstallDir() const
+{
+    return !m_sandboxed && !readCustomInstallDir().isEmpty();
 }
 
 bool APOManager::fail(const QString& message)
@@ -204,13 +240,84 @@ bool APOManager::runInstallerElevated(const QString& installerPath)
 
 bool APOManager::launchDeviceSelector() const
 {
+    const QString path = findEndpointTool(m_installDir);
+    return !path.isEmpty() && shellOpen(path);
+}
+
+QString APOManager::findEndpointTool(const QString& dir)
+{
     // APO 1.4+ ships DeviceSelector.exe; older releases used Configurator.exe.
     for (const QString& name : {QStringLiteral("DeviceSelector.exe"), QStringLiteral("Configurator.exe")}) {
-        const QString path = m_installDir + QLatin1Char('/') + name;
+        const QString path = dir + QLatin1Char('/') + name;
         if (QFile::exists(path))
-            return shellOpen(path);
+            return path;
     }
-    return false;
+    return {};
+}
+
+bool APOManager::setCustomInstallDir(const QString& dir)
+{
+    if (m_sandboxed)
+        return fail(QStringLiteral("Custom install locations aren't used in sandbox mode"));
+
+    const QString cleaned = QDir::cleanPath(dir);
+    if (findEndpointTool(cleaned).isEmpty()) {
+        return fail(QStringLiteral("%1 doesn't look like an EqualizerAPO install "
+                                    "(no DeviceSelector.exe or Configurator.exe found)")
+                        .arg(QDir::toNativeSeparators(cleaned)));
+    }
+
+    if (!QDir().mkpath(m_appDataDir))
+        return fail(QStringLiteral("Could not create %1").arg(m_appDataDir));
+
+    QSettings settings(customInstallDirSettingsPath(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("CustomInstallDir"), cleaned);
+    settings.sync();
+
+    detect();
+    return true;
+}
+
+void APOManager::clearCustomInstallDir()
+{
+    if (m_sandboxed)
+        return;
+
+    QSettings settings(customInstallDirSettingsPath(), QSettings::IniFormat);
+    settings.remove(QStringLiteral("CustomInstallDir"));
+    settings.sync();
+    detect();
+}
+
+QString APOManager::pickInstallFolder() const
+{
+    const bool ownsCom = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
+
+    QString picked;
+    IFileOpenDialog* dialog = nullptr;
+    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+                                   IID_PPV_ARGS(&dialog)))) {
+        DWORD options = 0;
+        dialog->GetOptions(&options);
+        dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
+        dialog->SetTitle(L"Select your EqualizerAPO install folder");
+        if (SUCCEEDED(dialog->Show(GetActiveWindow()))) {
+            IShellItem* item = nullptr;
+            if (SUCCEEDED(dialog->GetResult(&item))) {
+                PWSTR path = nullptr;
+                if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+                    picked = QDir::fromNativeSeparators(QString::fromWCharArray(path));
+                    CoTaskMemFree(path);
+                }
+                item->Release();
+            }
+        }
+        dialog->Release();
+    }
+
+    if (ownsCom)
+        CoUninitialize();
+    return picked;
 }
 
 // --- Config lifecycle ---------------------------------------------------------

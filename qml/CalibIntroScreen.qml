@@ -11,6 +11,34 @@ WizardScreen {
         anchors.fill: parent
         spacing: 12
 
+        // Shown only when a previous fitment is saved: skip the tone test and
+        // reload it, jumping straight to Review to confirm and apply.
+        Card {
+            Layout.fillWidth: true
+            visible: calibrator.hasSavedProfile
+            icon: Theme.iconHistory
+            title: qsTr("Re-use my last calibration")
+            caption: calibrator.savedProfileDate.length > 0
+                     ? qsTr("Skip the tests and reload the profile you saved %1")
+                       .arg(calibrator.savedProfileDate)
+                     : qsTr("Skip the tests and reload your saved profile")
+            onClicked: {
+                if (calibrator.loadSavedProfile())
+                    wizard.reuseCalibration()
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            text: calibrator.hasSavedProfile
+                  ? qsTr("Or run a fresh calibration:")
+                  : ""
+            visible: calibrator.hasSavedProfile
+            color: Theme.textTertiary
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+        }
+
         Text {
             Layout.fillWidth: true
             text: qsTr("Find a quiet spot. First you'll set your Windows volume against a "

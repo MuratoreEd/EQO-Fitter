@@ -30,7 +30,7 @@ qt_add_library(eqo_core STATIC
 target_include_directories(eqo_core PUBLIC src)
 target_link_libraries(eqo_core
     PUBLIC Qt6::Core Qt6::Network
-    PRIVATE eqo_warnings shell32
+    PRIVATE eqo_warnings shell32 ole32 uuid
 )
 
 # ---------------------------------------------------------------------------

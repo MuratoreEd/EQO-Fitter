@@ -93,7 +93,35 @@ void testDetection(const QString& root)
         APOManager apo(root + "/apo/config", root + "/appdata1");
         CHECK(apo.status() == APOManager::Status::Installed);
         CHECK(apo.readCurrentConfig() == QStringLiteral("Preamp: -1 dB\n"));
+
+        // Custom install locations are a production-only concept - the
+        // sandbox constructor already fully controls its own directories.
+        CHECK(!apo.setCustomInstallDir(root));
+        CHECK(!apo.hasCustomInstallDir());
     }
+}
+
+// The bug this guards against: a folder existing was previously treated as
+// proof of a real install, so a stale/empty leftover (e.g. from a partial
+// uninstall) read as ConfigMissing instead of NotInstalled. Detection now
+// requires the endpoint tool (DeviceSelector.exe / Configurator.exe) too.
+void testFindEndpointTool(const QString& root)
+{
+    qInfo("APOManager::findEndpointTool - real-binary detection");
+
+    const QString emptyDir = root + "/endpoint/empty";
+    QDir().mkpath(emptyDir);
+    CHECK(APOManager::findEndpointTool(emptyDir).isEmpty());
+
+    const QString modernDir = root + "/endpoint/modern";
+    QDir().mkpath(modernDir);
+    CHECK(writeAll(modernDir + "/DeviceSelector.exe", "stub"));
+    CHECK(APOManager::findEndpointTool(modernDir).endsWith(QStringLiteral("DeviceSelector.exe")));
+
+    const QString legacyDir = root + "/endpoint/legacy";
+    QDir().mkpath(legacyDir);
+    CHECK(writeAll(legacyDir + "/Configurator.exe", "stub"));
+    CHECK(APOManager::findEndpointTool(legacyDir).endsWith(QStringLiteral("Configurator.exe")));
 }
 
 void testApplyBackupRollback(const QString& root)
@@ -174,6 +202,14 @@ void testWizardStateMachine(const QString& root)
     CHECK(wizard.chooseLoudnessRoute());
     CHECK(wizard.route() == WizardController::Route::Loudness);
     CHECK(wizard.currentScreen() == WizardController::Screen::CalibIntro);
+
+    // Re-using a saved profile skips the tone test: CalibIntro -> Review,
+    // and Back returns to CalibIntro to run a fresh calibration instead.
+    CHECK(wizard.reuseCalibration());
+    CHECK(wizard.currentScreen() == WizardController::Screen::Review);
+    CHECK(wizard.back());
+    CHECK(wizard.currentScreen() == WizardController::Screen::CalibIntro);
+
     CHECK(wizard.next());
     CHECK(wizard.currentScreen() == WizardController::Screen::CalibAnchor);
     CHECK(wizard.next());
@@ -258,6 +294,44 @@ void testLoudnessCalibrator(const QString& root)
     CHECK(!calibrator.isComplete());
 }
 
+void testLoudnessProfileReuse(const QString& root)
+{
+    qInfo("Loudness saved-profile persistence + reuse");
+
+    const QString configDir = root + "/reuse/config";
+    QDir().mkpath(configDir);
+    CHECK(writeAll(configDir + "/config.txt", "Preamp: 0 dB\n"));
+    const QString appData = root + "/appdata_reuse";
+    APOManager apo(configDir, appData);
+    const double thresholds[] = {-50, -55, -58, -60, -62, -55, -40};
+
+    // Applying a completed calibration persists it to disk.
+    {
+        LoudnessCalibrator calib(&apo);
+        CHECK(!calib.hasSavedProfile());
+        CHECK(!calib.loadSavedProfile()); // nothing to load yet
+        for (int i = 0; i < 7; ++i)
+            calib.setThresholdDb(i, thresholds[i]);
+        CHECK(calib.applyCompensation());
+        CHECK(calib.hasSavedProfile());
+        CHECK(!calib.savedProfileDate().isEmpty());
+    }
+
+    // A fresh calibrator (new session) can reload it without re-testing.
+    {
+        LoudnessCalibrator calib(&apo);
+        CHECK(calib.hasSavedProfile());
+        CHECK(!calib.isComplete()); // nothing measured in-memory yet
+        CHECK(calib.loadSavedProfile());
+        CHECK(calib.isComplete());
+        CHECK(calib.thresholdDb(0) == -50.0);
+        CHECK(calib.thresholdDb(6) == -40.0);
+        const EqCurve curve = calib.compensationCurve();
+        CHECK(curve.gainAt(125) == 10.0);  // -50 - (-60)
+        CHECK(curve.gainAt(8000) == 12.0); // +20 clamped
+    }
+}
+
 // Smoke test against the REAL EqualizerAPO installation (opt-in via --live).
 // Applies a test curve and immediately rolls back; the user's config.txt is
 // byte-identical afterwards and every intermediate state is backed up.
@@ -318,9 +392,11 @@ int main(int argc, char* argv[])
 
     testEqCurve();
     testDetection(sandbox.path());
+    testFindEndpointTool(sandbox.path());
     testApplyBackupRollback(sandbox.path());
     testWizardStateMachine(sandbox.path());
     testLoudnessCalibrator(sandbox.path());
+    testLoudnessProfileReuse(sandbox.path());
 
     if (g_failures > 0) {
         qCritical("%d check(s) FAILED", g_failures);

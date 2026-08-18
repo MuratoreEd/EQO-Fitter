@@ -33,6 +33,7 @@ class APOManager : public QObject
     Q_OBJECT
     Q_PROPERTY(bool installed READ isInstalled NOTIFY statusChanged)
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusChanged)
+    Q_PROPERTY(bool hasCustomInstallDir READ hasCustomInstallDir NOTIFY statusChanged)
 
 public:
     enum class Status { NotInstalled, ConfigMissing, Installed };
@@ -54,6 +55,10 @@ public:
     QString installDir() const { return m_installDir; }
     QString configFilePath() const;
     QString backupsDir() const;
+    // Root of EQO-Fitter's own storage (%LOCALAPPDATA%\EQO-Fitter in
+    // production, the injected dir under test) - where features like the
+    // saved loudness profile persist their data.
+    QString appDataDir() const { return m_appDataDir; }
 
     // --- Setup flows -------------------------------------------------------
     Q_INVOKABLE bool openDownloadPage() const;
@@ -65,6 +70,28 @@ public:
     // so the user can activate their audio endpoints. ShellExecute is used
     // because the tool self-elevates.
     Q_INVOKABLE bool launchDeviceSelector() const;
+
+    // --- Manual install location --------------------------------------------
+    // Auto-detection (registry + default path) requires proof of a real
+    // install: a folder existing is not enough (a stale/empty leftover from
+    // a partial uninstall would otherwise read as ConfigMissing rather than
+    // NotInstalled). These let the user point at a real, non-default install.
+
+    // Path to the endpoint-selection tool inside dir (DeviceSelector.exe for
+    // APO >= 1.4, Configurator.exe for older releases), or empty if dir has
+    // neither - the signal used everywhere to tell a real install apart from
+    // an empty/stale folder.
+    static QString findEndpointTool(const QString& dir);
+
+    // Native folder-browse dialog; returns the chosen path, or empty if the
+    // user cancelled. Does not validate or apply the selection.
+    Q_INVOKABLE QString pickInstallFolder() const;
+    // Validates dir contains a real EqualizerAPO install, persists it, and
+    // re-detects. Returns false (state untouched) if it doesn't.
+    Q_INVOKABLE bool setCustomInstallDir(const QString& dir);
+    // Forgets any persisted override and re-detects via registry/default path.
+    Q_INVOKABLE void clearCustomInstallDir();
+    bool hasCustomInstallDir() const;
 
     // --- Config lifecycle --------------------------------------------------
     Q_INVOKABLE QString readCurrentConfig() const;
@@ -93,6 +120,8 @@ private:
     bool writeConfigAtomically(const QByteArray& bytes);
     bool appendHistory(const HistoryEntry& entry);
     QString historyFilePath() const;
+    QString customInstallDirSettingsPath() const;
+    QString readCustomInstallDir() const;
     void onInstallerDownloaded(QNetworkReply* reply);
     bool runInstallerElevated(const QString& installerPath);
     bool fail(const QString& message);
