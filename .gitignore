@@ -6,3 +6,7 @@ CMakeUserPresets.json
 *.qtds
 compile_commands.json
 aqtinstall.log
+
+# Packaging output (produced by build_dist.ps1)
+dist/
+*.zip
